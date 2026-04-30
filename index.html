@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>William Saliba — Electronic Press Kit</title>
+
+<!-- Editorial type pairing: a Canela-like display serif paired with a clean grotesk + monospace.
+     Using Google Font fallbacks so this works without a paid type license. -->
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400;1,9..144,500&family=Inter+Tight:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+
+<link rel="stylesheet" href="styles.css" />
+<style>
+  /* Tie loaded Google Fonts into the system tokens */
+  :root {
+    --serif: "Fraunces", "Canela Deck", "GT Sectra", Georgia, serif;
+    --sans:  "Inter Tight", "Söhne", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    --mono:  "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  }
+  /* Hairline crop fix for hero numerals */
+  .t-num { font-feature-settings: "ss01", "tnum", "lnum"; }
+</style>
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel" src="data.jsx"></script>
+<script type="text/babel" src="tweaks-panel.jsx"></script>
+<script type="text/babel" src="shell.jsx"></script>
+<script type="text/babel" src="pages.jsx"></script>
+
+<script type="text/babel">
+  const TWEAK_DEFAULTS = /*EDITMODE-BEGIN*/{
+    "palette": "tricolore",
+    "heroTreatment": "editorial"
+  }/*EDITMODE-END*/;
+
+  // Two-accent palettes: a primary (used for highlights, brass-style) and a
+  // secondary (used for the hero accent gradient and select numerals).
+  const PALETTES = {
+    // White base, deep editorial blue + scarlet red — original combination,
+    // not lifted from any club or federation system.
+    tricolore: { bg: "#ffffff", bg2: "#f1f3f7", ink: "#0a0a0a", ink2: "#1a1a1a", paper: "#fafbfd", accent: "#1f3a8a", accentDeep: "#162b66", accent2: "#c8102e", accent2Deep: "#9a0c24" },
+    bone:      { bg: "#f4efe4", bg2: "#ebe5d6", ink: "#0e0e0c", ink2: "#1a1916", paper: "#faf6ec", accent: "#b08641", accentDeep: "#7a5a25", accent2: "#8b2331", accent2Deep: "#5e1620" },
+    ink:       { bg: "#0f0f0d", bg2: "#1c1b18", ink: "#f4efe4", ink2: "#e7e1d2", paper: "#1a1916", accent: "#c9a85a", accentDeep: "#e0c074", accent2: "#d4506a", accent2Deep: "#b53b54" },
+    paper:     { bg: "#ffffff", bg2: "#f3f1ec", ink: "#111111", ink2: "#222222", paper: "#fafafa", accent: "#8b2331", accentDeep: "#5e1620", accent2: "#1f3a8a", accent2Deep: "#162b66" },
+  };
+
+  function applyPalette(name) {
+    const p = PALETTES[name] || PALETTES.tricolore;
+    const r = document.documentElement.style;
+    r.setProperty("--bg", p.bg);
+    r.setProperty("--bg-2", p.bg2);
+    r.setProperty("--ink", p.ink);
+    r.setProperty("--ink-2", p.ink2);
+    r.setProperty("--paper", p.paper);
+    r.setProperty("--accent", p.accent);
+    r.setProperty("--accent-deep", p.accentDeep);
+    r.setProperty("--accent-2", p.accent2);
+    r.setProperty("--accent-2-deep", p.accent2Deep);
+    // also remap the legacy --hot var to the secondary
+    r.setProperty("--hot", p.accent2);
+    const dark = name === "ink";
+    const rule = dark ? "rgba(244,239,228,0.18)" : "rgba(14,14,12,0.14)";
+    const ruleSoft = dark ? "rgba(244,239,228,0.08)" : "rgba(14,14,12,0.07)";
+    const muted = dark ? "rgba(244,239,228,0.58)" : "rgba(14,14,12,0.55)";
+    r.setProperty("--rule", rule);
+    r.setProperty("--rule-soft", ruleSoft);
+    r.setProperty("--muted", muted);
+  }
+
+  function App() {
+    const [tweaks, setTweak] = useTweaks(TWEAK_DEFAULTS);
+    const [page, setPage] = React.useState("home");
+
+    React.useEffect(() => { applyPalette(tweaks.palette); }, [tweaks.palette]);
+
+    const navigate = (id) => {
+      setPage(id);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    };
+
+    // Keyboard navigation
+    React.useEffect(() => {
+      const onKey = (e) => {
+        if (e.target && /input|textarea|select/i.test(e.target.tagName)) return;
+        const idx = PAGES.findIndex(p => p.id === page);
+        if (e.key === "ArrowRight" && idx < PAGES.length - 1) navigate(PAGES[idx + 1].id);
+        if (e.key === "ArrowLeft"  && idx > 0)                navigate(PAGES[idx - 1].id);
+      };
+      window.addEventListener("keydown", onKey);
+      return () => window.removeEventListener("keydown", onKey);
+    }, [page]);
+
+    let Body;
+    if (page === "home")      Body = <HomePage     heroTreatment={tweaks.heroTreatment} />;
+    else if (page === "career")   Body = <CareerPage   heroTreatment={tweaks.heroTreatment} />;
+    else if (page === "stats")    Body = <StatsPage />;
+    else if (page === "press")    Body = <PressPage />;
+    else if (page === "audience") Body = <AudiencePage />;
+    else                          Body = <ContactPage />;
+
+    return (
+      <React.Fragment>
+        <Topbar page={page} onNav={navigate} />
+        {Body}
+        <Footer onNav={navigate} />
+
+        <TweaksPanel title="Tweaks">
+          <TweakSection label="Palette" />
+          <TweakRadio
+            label="Color"
+            value={tweaks.palette}
+            options={["tricolore", "paper", "bone", "ink"]}
+            onChange={(v) => setTweak("palette", v)}
+          />
+          <TweakSection label="Hero" />
+          <TweakSelect
+            label="Image treatment"
+            value={tweaks.heroTreatment}
+            options={[
+              { label: "Duotone (warm)", value: "duotone" },
+              { label: "Editorial (clean)", value: "editorial" },
+              { label: "Negative (black)", value: "negative" },
+              { label: "Halftone (dot)", value: "halftone" },
+            ]}
+            onChange={(v) => setTweak("heroTreatment", v)}
+          />
+        </TweaksPanel>
+      </React.Fragment>
+    );
+  }
+
+  ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+</body>
+</html>
